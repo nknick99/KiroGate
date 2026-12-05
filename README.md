@@ -96,22 +96,10 @@ process serves the gateway, auth, and demo APIs.
 
 ## Quick Start
 
-### Install (pip)
-
-```bash
-pip install agent-policy-gateway          # core CLI, zero infra
-pip install "agent-policy-gateway[aws]"   # + AWS STS credential broker (optional)
-
-apg init                                  # write a starter policy.json
-apg policy validate policy.json           # confirm it loads and is default-deny
-apg proxy --target http://localhost:9000 --policy policy.json
-```
-
-The core install has no AWS dependency — the happy path (proxy, `wrap`, policy
-tooling, audit) needs no cloud services. The dashboard is an optional separate
-app (see Docker below).
-
 ### Docker (one command)
+
+Docker builds the backend from this repository, so the project does not need
+to be installed from a package registry:
 
 ```bash
 docker compose up --build
@@ -132,11 +120,13 @@ python -m uvicorn agent_policy_gateway.main:app --port 8000 --reload
 cd frontend && npm install && npm run dev
 ```
 
-### CLI (standalone proxy)
+### CLI (from a source checkout)
+
+In an environment that already has the project's Python dependencies, run the
+CLI directly from the source tree:
 
 ```bash
-pip install -e .
-apg proxy --target http://localhost:9000 --policy policy.json --token my-secret
+PYTHONPATH=src python -m agent_policy_gateway.cli proxy --target http://localhost:9000 --policy policy.json --token my-secret
 ```
 
 Point your MCP client at the gateway instead of the target server. Every
@@ -319,8 +309,8 @@ The audit trail is append-only — there is no update or delete path.
 
 ### OpenTelemetry (optional)
 
-Set `APG_OTEL_ENABLED=1` (with `pip install "agent-policy-gateway[otel]"`) to emit
-OpenTelemetry traces and metrics. Off by default — zero cost and zero dependency
+Set `APG_OTEL_ENABLED=1` with the optional OpenTelemetry dependencies available
+to emit traces and metrics. Off by default — zero cost and zero dependency
 otherwise. When enabled the proxy emits:
 
 - one span per request (`apg.proxy.request`) tagged with tool, decision, agent, and status;
@@ -375,9 +365,9 @@ APG adds on top is the numbers above.
 | `APG_AGENT_TOKEN` | Bearer token for agent authentication |
 | `APG_TARGET_URL` | Default execution target for allowed requests (per-tool `target_url` overrides) |
 | `APG_MODE` | `enforce` or `audit` |
-| `APG_REDIS_URL` | `redis://…` — use a shared Redis session/quota store (required for correct quotas across replicas). Unset → in-memory. Needs `pip install "agent-policy-gateway[redis]"` |
+| `APG_REDIS_URL` | `redis://…` — use a shared Redis session/quota store (required for correct quotas across replicas). Unset → in-memory. Requires the optional Redis dependency |
 | `APG_SESSION_TTL_SECONDS` | Optional expiry for idle Redis sessions |
-| `APG_OTEL_ENABLED` | `1` to emit OpenTelemetry traces + metrics (needs `pip install "agent-policy-gateway[otel]"`). Exporters read the standard `OTEL_EXPORTER_OTLP_*` vars |
+| `APG_OTEL_ENABLED` | `1` to emit OpenTelemetry traces + metrics (requires optional OpenTelemetry dependencies). Exporters read the standard `OTEL_EXPORTER_OTLP_*` vars |
 | `AWS_ENDPOINT_URL` | STS endpoint (e.g. Floci/LocalStack); unset → real AWS. Only used with `credential_broker: aws_sts` |
 | `APG_JWT_SECRET` | Secret for signing operator JWTs (PyJWT, HS256; ≥32 bytes). No built-in default — required to issue/verify operator tokens |
 | `APG_OPERATOR_EMAIL` | Operator login email (required; no default) |
